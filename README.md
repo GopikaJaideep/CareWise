@@ -138,7 +138,7 @@ DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
 
 A direct (unpooled) connection string is best. A pooled one (Neon's `-pooler` host, Supabase's port 6543) also works: the backend detects it and turns off the prepared-statement caching that transaction pooling breaks.
 
-Also set a fixed `SECRET_KEY`, or everyone is signed out whenever it changes. Check a deploy at **`/health`**: `"persistent": true` means Postgres; `false` means data will be lost on the next deploy.
+Also set a fixed `SECRET_KEY`, or everyone is signed out whenever it changes. Check a deploy at **`/health`**: `"persistent": true` means Postgres; `false` means data will be lost on the next deploy. Point uptime monitors at **`/status`** instead: it returns 503 when the database is unavailable and people can't sign in, which `/health` doesn't.
 
 Migrations (Alembic) run automatically at startup. After changing a model, generate one with `alembic revision --autogenerate -m "..."` from `carewise/backend/`, and review it: a test renders every migration as Postgres SQL, because autogenerate writes SQLite spellings (like a boolean default of `'0'`) that Postgres rejects.
 
@@ -199,7 +199,9 @@ Sign-up rejects email domains that don't exist or don't accept mail (a DNS check
 | `/api/memory`, `/enabled`, `/{id}` | GET, PUT, DELETE | What CareWise remembers (DELETE `/api/memory` forgets everything) |
 | `/api/push/vapid-public-key`, `/api/push/subscribe` | GET, POST, DELETE | Push reminders |
 | `/api/dashboard` | GET | Home page summary |
-| `/health` | GET | Status, and whether data survives a redeploy |
+| `/health` | GET | Server status, and whether data survives a redeploy |
+| `/status` | GET, HEAD | For uptime monitors: 503 when people can't use the app |
+| `/api/stats` | GET | Usage totals, for the owner only (`STATS_OWNER_EMAILS`) |
 
 Full OpenAPI schema at `/docs` when running.
 

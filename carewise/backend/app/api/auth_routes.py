@@ -23,7 +23,7 @@ from app.core.auth import (
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.db import PasswordResetToken, User
-from app.services import demo
+from app.services import demo, stats
 from app.services.email import send_password_reset_email, send_verification_email
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -121,6 +121,8 @@ async def start_demo(request: Request, db: AsyncSession = Depends(get_db)) -> To
         raise HTTPException(status_code=429, detail="You've started several demos recently. Please use the one you have, or try again in an hour.")
     try:
         user = await demo.create_demo_user(db)
+        await stats.count(db, stats.DEMO_STARTED)
+        await db.commit()
         note_demo_created(user.created_at)  # cleared when it expires, without polling
     except demo.DemoUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e))

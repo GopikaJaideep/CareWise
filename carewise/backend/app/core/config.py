@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     vapid_claim_email: str = "mailto:admin@example.com"
     morning_reminder_hour_utc: int = 8
 
+    # Usage stats page: comma-separated emails of who may see it. Their own use isn't counted, nor is
+    # that of STATS_EXCLUDE_EMAILS (test accounts).
+    stats_owner_emails: str = ""
+    stats_exclude_emails: str = ""
+
     # Safety
     crisis_keywords: str = (
         "suicide,kill myself,end my life,want to die,"
@@ -70,6 +75,14 @@ class Settings(BaseSettings):
         # Browsers send the origin with no trailing slash, and CORS needs an exact match, so a URL
         # pasted from the address bar ("https://site.vercel.app/") would silently block every request.
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip().rstrip("/")]
+
+    @property
+    def stats_owner_emails_list(self) -> list[str]:
+        return [e.strip().lower() for e in self.stats_owner_emails.split(",") if e.strip()]
+
+    @property
+    def stats_exclude_emails_list(self) -> list[str]:
+        return [e.strip().lower() for e in self.stats_exclude_emails.split(",") if e.strip()]
 
     @property
     def crisis_keywords_list(self) -> list[str]:

@@ -13,6 +13,7 @@ const ChatPage = lazy(() => import("./pages/ChatPage").then((m) => ({ default: m
 const TasksPage = lazy(() => import("./pages/TasksPage").then((m) => ({ default: m.TasksPage })));
 const SymptomsPage = lazy(() => import("./pages/SymptomsPage").then((m) => ({ default: m.SymptomsPage })));
 const ResourcesPage = lazy(() => import("./pages/ResourcesPage").then((m) => ({ default: m.ResourcesPage })));
+const StatsPage = lazy(() => import("./pages/StatsPage").then((m) => ({ default: m.StatsPage })));
 const BreathePage = lazy(() => import("./pages/BreathePage").then((m) => ({ default: m.BreathePage })));
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { AppShell } from "./components/AppShell";
@@ -161,6 +162,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <BreathePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/app/stats"
+          element={
+            <ProtectedRoute>
+              <StatsPage />
             </ProtectedRoute>
           }
         />

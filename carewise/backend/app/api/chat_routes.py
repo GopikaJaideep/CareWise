@@ -21,7 +21,7 @@ from app.core.database import get_db, get_session_factory
 from app.core.safety import redact_pii, validate_response
 from app.core.streaming import ReplySink, open_sink
 from app.core.tracing import start_trace
-from app.services import demo, memory
+from app.services import demo, memory, stats
 from app.models.db import BurnoutCheckin, Conversation, Message, User
 
 logger = logging.getLogger(__name__)
@@ -217,6 +217,10 @@ async def run_chat_turn(payload: ChatRequest, current_user: User, db: AsyncSessi
         },
     )
     db.add(assistant_msg)
+    if current_user.is_demo:  # demo accounts are deleted after a day; keep only the totals
+        await stats.count(db, stats.DEMO_MESSAGE)
+        if assistant_msg.agent_used == AgentName.SAFETY.value:
+            await stats.count(db, stats.DEMO_SAFETY)
     await db.commit()
     await db.refresh(assistant_msg)
 
