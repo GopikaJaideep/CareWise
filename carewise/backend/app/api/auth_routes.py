@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.scheduler import note_demo_created
 from app.api.schemas import (
     ForgotPasswordRequest, ResetPasswordRequest, TokenResponse, UserLogin, UserOut, UserRegister,
     VerifyEmailRequest,
@@ -120,6 +121,7 @@ async def start_demo(request: Request, db: AsyncSession = Depends(get_db)) -> To
         raise HTTPException(status_code=429, detail="You've started several demos recently. Please use the one you have, or try again in an hour.")
     try:
         user = await demo.create_demo_user(db)
+        note_demo_created(user.created_at)  # cleared when it expires, without polling
     except demo.DemoUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e))
     return TokenResponse(access_token=create_access_token(user.id), user_id=user.id, display_name=user.display_name)
