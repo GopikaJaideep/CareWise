@@ -46,6 +46,15 @@ class User(Base):
     memories: Mapped[list["UserMemory"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
+class UsageCounter(Base):
+    """Daily totals for things that aren't kept, such as demo visits. Never linked to a person."""
+    __tablename__ = "usage_counters"
+
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)  # UTC, YYYY-MM-DD
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 

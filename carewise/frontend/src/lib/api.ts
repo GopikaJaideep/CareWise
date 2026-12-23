@@ -370,6 +370,8 @@ export const api = {
 
   forgetAllMemory: () => request<void>("/memory", { method: "DELETE" }),
 
+  stats: () => request<UsageStats>("/stats"),
+
   dashboard: () =>
     request<DashboardSummary>(`/dashboard?tz=${encodeURIComponent(browserTimezone())}`),
 
@@ -386,3 +388,13 @@ export const api = {
       method: "DELETE",
     }),
 };
+
+/** Totals for the owner's stats page. Counts only; the owner's own accounts are left out. */
+export interface UsageStats {
+  accounts: number;
+  accounts_that_sent_a_message: number;
+  active_last_7_days: number;
+  messages: number;
+  safety_responses: number;
+  demo: { started: number; messages: number; safety_responses: number; counted_since: string | null };
+}

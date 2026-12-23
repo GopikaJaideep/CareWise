@@ -6,13 +6,18 @@ import logging
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth_routes, chat_routes, memory_routes, tracking_routes
+from app.core import uptime
+from app.core.auth import get_current_user
 from app.core.config import get_settings
-from app.core.database import IS_SQLITE, SessionLocal, init_db
+from app.core.database import IS_SQLITE, SessionLocal, get_db, init_db
+from app.models.db import User
+from app.services import stats
 from app.services.retrieval import get_retriever
 from app.services.scheduler import start_scheduler, stop_scheduler
 
@@ -58,7 +63,13 @@ async def server_timing(request: Request, call_next):
     the browser's network panel), so slowness can be split between network and server. For a
     streamed reply it covers the time until streaming starts."""
     start = time.perf_counter()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        uptime.request_failed()
+        raise
+    if response.status_code == 500:
+        uptime.request_failed()
     response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - start) * 1000:.1f}"
     return response
 
@@ -78,6 +89,23 @@ async def root():
         "status": "ok",
         "docs": "/docs",
     }
+
+
+@app.api_route("/status", methods=["GET", "HEAD"])
+async def status(response: Response):
+    """Point uptime monitors here: 503 when people can't use the app (see app/core/uptime.py)."""
+    ok = await uptime.database_ok()
+    if not ok:
+        response.status_code = 503
+    return {"status": "up" if ok else "down"}
+
+
+@app.get("/api/stats")
+async def usage_stats(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Usage totals, for the owner only. 404 to anyone else."""
+    if not stats.is_owner(user):
+        raise HTTPException(status_code=404)
+    return await stats.usage(db)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
